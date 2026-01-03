@@ -49,7 +49,7 @@
 
             try {
                 // Sign up with Supabase Auth
-                const { data: { user }, error: signUpError } = await supabase.auth.signUp({
+                const { data, error: signUpError } = await supabase.auth.signUp({
                     email,
                     password: pass,
                     options: {
@@ -59,16 +59,24 @@
                     }
                 });
 
+                console.log('Supabase signUp response:', data, signUpError);
+
                 if (signUpError) throw signUpError;
 
-                // Wait a moment for the trigger to create the user profile
+                // Inform the user. Some Supabase projects require email confirmation.
+                const message = data?.user
+                    ? 'Account created! Please check your email to confirm (if required), then log in.'
+                    : 'Sign-up initiated. Please check your email to finish sign-up.';
+
+                // Wait a moment for server-side profile creation triggers (if any)
                 setTimeout(() => {
-                    alert('Account created! Please log in.');
+                    alert(message);
                     toggleAuth('login');
-                    document.getElementById('form-signup').reset();
+                    const form = document.getElementById('form-signup');
+                    if (form && typeof form.reset === 'function') form.reset();
                 }, 500);
             } catch (error) {
-                alert('Error: ' + error.message);
+                alert('Error: ' + (error?.message || error));
                 console.error('Signup error:', error);
             }
         });
@@ -107,7 +115,8 @@
             currentUser = null;
             appContainer.style.display = 'none';
             authContainer.style.display = 'flex';
-            document.getElementById('login-form').reset();
+            const loginForm = document.getElementById('form-login');
+            if (loginForm && typeof loginForm.reset === 'function') loginForm.reset();
         }
 
    
@@ -259,15 +268,14 @@
         }
 
 
-        function navigate(page) {
+        function navigate(page, evt) {
             document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
-            const navElement = event ? event.currentTarget : document.querySelector(`.nav-item[onclick*="'${page}'"]`);
-            if (navElement) {
-                navElement.classList.add('active');
-            }
+            const navElement = evt ? evt.currentTarget : document.querySelector(`.nav-item[onclick*="'${page}'"]`);
+            if (navElement) navElement.classList.add('active');
 
             document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
-            document.getElementById(`view-${page}`).classList.add('active');
+            const view = document.getElementById(`view-${page}`);
+            if (view) view.classList.add('active');
 
             const titles = {
                 'dashboard': 'Main Dashboard',
@@ -276,7 +284,7 @@
                 'profile': 'Profile'
             };
             document.getElementById('breadcrumb').innerText = `Pages / ${page.charAt(0).toUpperCase() + page.slice(1)}`;
-            document.getElementById('page-title').innerText = titles[page];
+            document.getElementById('page-title').innerText = titles[page] || '';
         }
         document.getElementById('calc-form').addEventListener('submit', (e) => {
             e.preventDefault();
